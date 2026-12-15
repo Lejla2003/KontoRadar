@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">KontoRadar</string>
+    <string name="provider_authorities">de.kontoradar.app.fileprovider</string>
+</resources>
