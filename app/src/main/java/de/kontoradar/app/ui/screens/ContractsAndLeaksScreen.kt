@@ -26,6 +26,7 @@ import de.kontoradar.app.viewmodel.KontoRadarViewModel
 
 private enum class ContractFilter(val label: String) { RUNNING("Laufend"), DONE("Erledigt"), ALL("Alle") }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContractsAndLeaksScreen(
     uiState: KontoRadarUiState,
