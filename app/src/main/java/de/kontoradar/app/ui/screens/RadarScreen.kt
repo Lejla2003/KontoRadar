@@ -148,7 +148,7 @@ fun RadarScreen(
         }
 
         val lastBackup = uiState.settings.lastBackupDate
-        val backupOverdue = lastBackup == null || java.time.temporal.ChronoUnit.DAYS.between(lastBackup, uiState.today) > 60
+        val backupOverdue = lastBackup == null || java.time.temporal.ChronoUnit.DAYS.between(lastBackup, uiState.today) > 30
         if (uiState.contracts.count { it.sourceTag != "Beispiel" } >= 3 && backupOverdue) {
             item {
                 Card(

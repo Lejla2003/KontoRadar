@@ -114,10 +114,11 @@ function viewRadar() {
   const missing = S.contracts.filter(c => c.status === 'ACTIVE' && !KR.hasTermData(c)).length;
   const own = S.contracts.filter(c => c.sourceTag !== 'Beispiel').length;
   const lb = S.settings.lastBackupDate;
-  const backupOverdue = own >= 3 && (!lb || KR.daysBetween(lb, today()) > 60);
+  const backupOverdue = own >= 3 && (!lb || KR.daysBetween(lb, today()) > 30);
   const calOutdated = upcoming.length && S.settings.calendarHash !== calendarHash();
 
   return `
+  ${!S.contracts.length ? installHint() : ''}
   <section class="card soft">
     <div class="mute small" style="font-weight:700">Laufende Fixkosten</div>
     <div class="big">${KR.eur(m)}<span class="small mute" style="font-weight:600"> / Monat</span></div>
@@ -130,7 +131,7 @@ function viewRadar() {
     <button class="btn out" data-act="openImport">Scan / Import</button>
     <button class="btn out" data-act="newContract">+ Vertrag</button>
   </div>
-  ${calOutdated && S.settings.remindersEnabled ? `<section class="card warn"><div class="row"><div class="grow"><h3>Erinnerungen aktualisieren</h3><p class="small" style="margin:4px 0 0">Deine Fristen haben sich geändert. Trag sie neu in den iPhone-Kalender ein, damit du rechtzeitig erinnert wirst.</p></div></div><button class="btn full" style="margin-top:10px" data-act="exportCalendar">In Kalender übernehmen</button></section>` : ''}
+  ${calOutdated && S.settings.remindersEnabled ? (S.settings.calendarHash ? `<section class="card warn"><div class="row"><div class="grow"><h3>Erinnerungen aktualisieren</h3><p class="small" style="margin:4px 0 0">Deine Fristen haben sich geändert. Trag sie neu in den iPhone-Kalender ein, damit du rechtzeitig erinnert wirst.</p></div></div><button class="btn full" style="margin-top:10px" data-act="exportCalendar">In Kalender übernehmen</button></section>` : `<section class="card warn"><h3>Erinnerungen einrichten</h3><p class="small" style="margin:6px 0 0">So erinnert dich dein iPhone rechtzeitig an jede Kündigungsfrist:</p><ol class="small" style="margin:6px 0 0;padding-left:18px"><li>Tippe unten auf „In Kalender übernehmen“.</li><li>Bestätige im Dialog von Safari mit „Hinzufügen“ bzw. öffne die Datei mit der Kalender-App.</li><li>Jede Frist bekommt drei Erinnerungen: zum gewählten Vorlauf, 3 Tage vorher und am Vortag um 9 Uhr.</li></ol><button class="btn full" style="margin-top:10px" data-act="exportCalendar">In Kalender übernehmen</button></section>`) : ''}
   ${upcoming.length ? `<div class="sec">Nächste Fristen</div><section class="card" style="padding:6px 16px">${upcoming.map(([c, d]) => {
     const lv = KR.deadlineLevel(c, d), w = Math.max(4, 100 - Math.min(d.daysLeft, 90) / 90 * 100);
     return `<div class="list-item" style="display:block" data-act="detail" data-id="${esc(c.id)}">
@@ -141,8 +142,8 @@ function viewRadar() {
   <div class="sec">Radar-Hinweise (${alerts.length})</div>
   ${alerts.length ? alerts.map(alertCard).join('') : `<section class="card"><strong class="lv-ok">Alles im grünen Bereich.</strong><p class="small mute" style="margin:4px 0 0">Keine Frist in den nächsten ${S.settings.reminderLeadDays} Tagen, keine Preissprünge.</p></section>`}
   ${missing ? `<section class="card" data-act="tab" data-id="contracts" style="cursor:pointer"><strong>Laufzeit fehlt bei ${missing} ${missing === 1 ? 'Vertrag' : 'Verträgen'}</strong><p class="small mute" style="margin:4px 0 0">Ergänze Vertragsbeginn und Kündigungsfrist, damit der Radar rechtzeitig warnt.</p></section>` : ''}
-  ${backupOverdue ? `<section class="card" data-act="tab" data-id="settings" style="cursor:pointer"><strong>${lb ? 'Letzte Sicherung ist über 2 Monate alt' : 'Noch keine Sicherung'}</strong><p class="small mute" style="margin:4px 0 0">Tippe hier, um deine Verträge als Datei zu sichern.</p></section>` : ''}
-  ${installHint()}`;
+  ${backupOverdue ? `<section class="card" data-act="tab" data-id="settings" style="cursor:pointer"><strong>${lb ? 'Letzte Sicherung ist über 30 Tage alt' : 'Noch keine Sicherung'}</strong><p class="small mute" style="margin:4px 0 0">Tippe hier, um deine Verträge als Datei zu sichern.</p></section>` : ''}
+  ${S.contracts.length ? installHint() : ''}`;
 }
 
 function alertCard(a) {
