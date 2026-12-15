@@ -28,7 +28,7 @@ function save() {
 try { navigator.storage?.persist?.(); } catch (_) {}
 
 // Zustand der Oberfläche (wird nicht gespeichert)
-const U = { tab: 'radar', sub: 'list', filter: 'RUNNING', q: '', composer: null, pendingSend: null, folder: 'SENT', restore: null, candidates: null, txCount: 0 };
+const U = { tab: 'radar', sub: 'list', filter: 'RUNNING', cat: 'ALL', q: '', composer: null, pendingSend: null, folder: 'SENT', restore: null, candidates: null, txCount: 0 };
 let lastDeleted = null;
 
 const byId = id => S.contracts.find(c => c.id === id);
@@ -170,7 +170,8 @@ function visibleHints() { return KR.hints(S.contracts).filter(h => !S.dismissedH
 
 function viewContracts() {
   const hints = visibleHints();
-  const seg = `<div class="seg"><button data-act="sub" data-id="list" aria-pressed="${U.sub === 'list'}">Verträge (${S.contracts.filter(KR.isRunning).length})</button><button data-act="sub" data-id="hints" aria-pressed="${U.sub === 'hints'}">Spar-Hinweise (${hints.length})</button></div>`;
+  const seg = `<div class="seg"><button data-act="sub" data-id="list" aria-pressed="${U.sub === 'list'}">Verträge (${S.contracts.filter(KR.isRunning).length})</button><button data-act="sub" data-id="hints" aria-pressed="${U.sub === 'hints'}">Spar-Hinweise (${hints.length})</button><button data-act="sub" data-id="month" aria-pressed="${U.sub === 'month'}">Monate</button></div>`;
+  if (U.sub === 'month') return seg + monthView();
   if (U.sub === 'hints') {
     const pot = hints.filter(h => h.category !== 'Daten ergänzen').reduce((a, h) => a + h.monthlyAmount, 0);
     return seg + (hints.length ? `<p style="font-weight:700;margin:0 2px 10px">Bis zu ${KR.eur(pot * 12)} im Jahr – das sind ${hours(pot * 12)}.</p>` + hints.map(h => `
@@ -185,11 +186,13 @@ function viewContracts() {
   const q = U.q.trim().toLowerCase();
   const shown = S.contracts
     .filter(c => U.filter === 'ALL' || (U.filter === 'RUNNING' ? KR.isRunning(c) : !KR.isRunning(c)))
+    .filter(c => U.cat === 'ALL' || c.category === U.cat)
     .filter(c => !q || [c.name, c.provider, c.category, c.contractNumber].some(v => String(v).toLowerCase().includes(q)))
     .sort((a, b) => { const da = dl(a), db = dl(b); return ((da && !da.anytime) ? da.daysLeft : 1e9) - ((db && !db.anytime) ? db.daysLeft : 1e9) || KR.monthly(b) - KR.monthly(a); });
   return seg + `
     <input type="search" id="q" placeholder="Suchen …" value="${esc(U.q)}" aria-label="Verträge durchsuchen">
     <div class="chips" style="margin:10px 0">${[['RUNNING', 'Laufend'], ['DONE', 'Erledigt'], ['ALL', 'Alle']].map(([k, l]) => `<button class="chip" data-act="filter" data-id="${k}" aria-pressed="${U.filter === k}">${l}</button>`).join('')}</div>
+    <label class="f" style="margin:0 0 10px">Kategorie<select id="cat" aria-label="Kategorie filtern"><option value="ALL">Alle Kategorien</option>${KR.CATEGORIES.map(k => `<option value="${esc(k)}" ${U.cat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
     ${shown.length ? `<section class="card" style="padding:4px 16px">${shown.map(c => {
       const d = dl(c), lv = KR.deadlineLevel(c, d);
       return `<div class="list-item" data-act="detail" data-id="${esc(c.id)}">
@@ -239,6 +242,44 @@ function viewCancel() {
   return html;
 }
 
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+function monthView() {
+  const rows = S.contracts.filter(c => c.status === 'ACTIVE').map(c => [c, dl(c)])
+    .filter(([, d]) => d && !d.anytime && d.daysLeft >= 0 && d.daysLeft <= 365)
+    .sort((a, b) => a[1].daysLeft - b[1].daysLeft);
+  if (!rows.length) return `<section class="card">In den nächsten 12 Monaten läuft keine Kündigungsfrist ab.</section>`;
+  const groups = new Map();
+  rows.forEach(([c, d]) => {
+    const [y, m] = d.lastNoticeDate.split('-');
+    const key = `${y}-${m}`;
+    if (!groups.has(key)) groups.set(key, { label: `${MONTHS[+m - 1]} ${y}`, items: [] });
+    groups.get(key).items.push([c, d]);
+  });
+  return [...groups.values()].map(g => `
+    <div class="sec">${g.label}</div>
+    <section class="card" style="padding:4px 16px">${g.items.map(([c, d]) => `
+      <div class="list-item" data-act="detail" data-id="${esc(c.id)}">
+        <div class="grow"><div style="font-weight:700">${esc(c.name)}</div>
+          <div class="small mute">Kündigen bis ${KR.fmtDate(d.lastNoticeDate)}</div></div>
+        <div style="text-align:right;font-weight:800">${KR.eur(c.amount)}</div></div>`).join('')}</section>`).join('');
+}
+
+const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+const csvNum = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+
+async function exportCsv() {
+  const head = ['Name', 'Anbieter', 'Kategorie', 'Betrag', 'Zyklus', 'Monatlich', 'Jährlich', 'Status', 'Nächste Kündigungsfrist'];
+  const lines = S.contracts.map(c => {
+    const d = dl(c);
+    const next = d ? (d.anytime ? 'jederzeit' : KR.fmtDate(d.lastNoticeDate)) : '';
+    return [c.name, c.provider, c.category, csvNum(c.amount), cycleShort(c), csvNum(KR.monthly(c)), csvNum(KR.annual(c)), c.status, next].map(csvCell).join(';');
+  });
+  const text = '\uFEFF' + [head.map(csvCell).join(';'), ...lines].join('\r\n');
+  const ok = await saveFile('KontoRadar-Vertraege.csv', 'text/csv', text);
+  if (ok) toast(`CSV gespeichert: ${S.contracts.length} Verträge.`);
+}
+
 function viewSettings() {
   const s = S.settings, lb = s.lastBackupDate, days = lb ? KR.daysBetween(lb, today()) : null;
   return `
@@ -257,6 +298,7 @@ function viewSettings() {
     <p class="small ${!lb || days > 30 ? 'lv-crit' : ''}" style="margin:6px 0;font-weight:600">${!lb ? 'Noch keine Sicherung. Speichere eine, damit deine Verträge einen Gerätewechsel überstehen.' : days === 0 ? 'Letzte Sicherung: heute' : `Letzte Sicherung: ${KR.fmtDate(lb)} (vor ${days} Tagen)`}</p>
     <button class="btn full" data-act="saveBackup" ${S.contracts.length ? '' : 'disabled'}>Sicherung speichern</button>
     <button class="btn out full" style="margin-top:8px" data-act="loadBackup">Sicherung laden</button>
+    <button class="btn ghost full" style="margin-top:8px" data-act="exportCsv" ${S.contracts.length ? '' : 'disabled'}>Vertragsliste als CSV (Excel) exportieren</button>
     <p class="small mute" style="margin:8px 0 0">Am besten in iCloud Drive speichern („In Dateien sichern“). Die Datei passt auch zur Android-App von KontoRadar.</p>
     <p class="small mute" style="margin:8px 0 0"><strong>Achtung:</strong> Wenn du in Safari „Websitedaten löschen“ oder den Verlauf für diese Seite löschst, sind auch deine Verträge in dieser App weg. Regelmäßige Sicherungen schützen davor.</p>
   </section>
@@ -566,7 +608,7 @@ const A = {
     catch (e) { const t = document.querySelector('[data-bind=body]'); t?.select(); toast('Text markiert – jetzt kopieren.'); }
   },
   sent: id => { if (id === 'yes') markSent(); else { U.pendingSend = null; rerender(); } },
-  saveBackup, loadBackup,
+  saveBackup, loadBackup, exportCsv,
   restore: id => applyRestore(id),
   loadSamples: () => { S.contracts = S.contracts.concat(KR.samples(today())); save(); go('radar'); toast('Beispielverträge geladen. In den Einstellungen kannst du sie wieder entfernen.'); },
   removeSamples: () => { S.contracts = S.contracts.filter(c => c.sourceTag !== 'Beispiel'); save(); rerender(); toast('Beispielverträge entfernt.'); },
@@ -595,7 +637,7 @@ document.addEventListener('input', e => {
     save();
   }
 });
-document.addEventListener('change', e => { if (e.target.dataset.set === 'reminderLeadDays') rerender(); });
+document.addEventListener('change', e => { if (e.target.dataset.set === 'reminderLeadDays') rerender(); if (e.target.id === 'cat') { U.cat = e.target.value; rerender(); } });
 
 // Datum aktualisieren, wenn die App wieder geöffnet wird
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet').open && !U.composer) rerender(); });
