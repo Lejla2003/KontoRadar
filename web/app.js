@@ -258,6 +258,10 @@ function viewSettings() {
     <button class="btn full" data-act="saveBackup" ${S.contracts.length ? '' : 'disabled'}>Sicherung speichern</button>
     <button class="btn out full" style="margin-top:8px" data-act="loadBackup">Sicherung laden</button>
     <p class="small mute" style="margin:8px 0 0">Am besten in iCloud Drive speichern („In Dateien sichern“). Die Datei passt auch zur Android-App von KontoRadar.</p>
+    <p class="small mute" style="margin:8px 0 0"><strong>Achtung:</strong> Wenn du in Safari „Websitedaten löschen“ oder den Verlauf für diese Seite löschst, sind auch deine Verträge in dieser App weg. Regelmäßige Sicherungen schützen davor.</p>
+  </section>
+  <section class="card"><h3>Datenschutz</h3>
+    <p class="small" style="margin:6px 0">Alle Verträge, Fristen und Einstellungen bleiben auf diesem Gerät. KontoRadar schickt keine Daten an einen Server und benötigt kein Konto.</p>
   </section>
   <section class="card"><h3>Arbeitszeit-Rechner</h3>
     <div class="row between" style="margin-top:6px"><span>Dein Netto-Stundenlohn</span><strong id="rateOut" class="lv-ok">${Math.round(s.hourlyRateEuro)} €</strong></div>
