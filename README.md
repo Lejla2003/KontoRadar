@@ -53,6 +53,20 @@ Android-App (Kotlin, Jetpack Compose), die Abos und Verträge findet, Kündigung
 - Neue Abhängigkeiten: `androidx.work:work-runtime-ktx:2.9.1`, für Tests `junit:junit:4.13.2`.
 - Unit-Tests für Fristberechnung, Betragserkennung, CSV-Import und Scan: `./gradlew test`.
 
+## Web-App fürs iPhone (Ordner `web/`)
+
+Dieselben Funktionen als Web-App, die in Safari läuft und sich über „Teilen → Zum Home-Bildschirm“ wie eine App installieren lässt. Kein Apple-Entwicklerkonto nötig.
+
+- Speichert alles im Browser auf dem Gerät; Sicherung als Datei (gleiches Format wie die Android-App, also austauschbar).
+- Kontoauszug-Import (CSV), Fristberechnung, Radar, Spar-Hinweise, Kündigungsschreiben über die Mail-App.
+- Erinnerungen über den iPhone-Kalender (.ics mit drei Weckern pro Frist), weil Web-Apps auf dem iPhone ohne Server nicht im Hintergrund erinnern können.
+- Vertrags-Scan über Live Text: Text im Foto/PDF markieren, kopieren, einfügen.
+- Funktioniert offline (Service Worker).
+
+Veröffentlichung: Der Workflow `web.yml` stellt die App bei jeder Änderung auf GitHub Pages bereit. Einmalig nötig: im Repository unter Settings → Pages bei „Source“ **GitHub Actions** wählen.
+
+Tests der Rechenlogik: `node web/test/logic.test.js`
+
 ## Bauen
 
 **Online mit GitHub (ohne eigenen Computer):**

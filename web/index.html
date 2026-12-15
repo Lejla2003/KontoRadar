@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KontoRadar</title>
+<meta name="claude:search" content="KontoRadar ist eine Web-App, die Abos und Verträge verwaltet, Kündigungsfristen berechnet und Kündigungsschreiben vorbereitet. Man trägt Verträge ein oder liest einen Kontoauszug als CSV ein, sieht anstehende Fristen als farbige Balken und exportiert Erinnerungen in den Kalender. Ähnlich einem Vertragsmanager oder Abo-Tracker für das iPhone.">
+<meta name="theme-color" content="#0f5c54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KontoRadar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f5;--card:#fff;--ink:#141d1c;--mute:#4c5856;--line:#dfe6e4;--pri:#0f5c54;--on-pri:#fff;--pri-soft:#d5efea;--warn:#8c4a00;--warn-soft:#ffe7cc;--crit:#a3121d;--crit-soft:#ffdad9;--top:#0f5c54}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1514;--card:#172120;--ink:#dde4e2;--mute:#a9b8b5;--line:#2a3634;--pri:#7fd6ca;--on-pri:#003731;--pri-soft:#0f3f3a;--warn:#ffb873;--warn-soft:#4a2a05;--crit:#ffb3b0;--crit-soft:#5a1016}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1514;--card:#172120;--ink:#dde4e2;--mute:#a9b8b5;--line:#2a3634;--pri:#7fd6ca;--on-pri:#003731;--pri-soft:#0f3f3a;--warn:#ffb873;--warn-soft:#4a2a05;--crit:#ffb3b0;--crit-soft:#5a1016}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{position:sticky;top:0;z-index:5;background:var(--top);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header.top h1{font-size:22px;font-weight:800;letter-spacing:-.01em;flex:1}
+header.top img{width:30px;height:30px;border-radius:8px}
+.icon-btn{background:#ffffff22;border:0;color:#fff;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;font-size:15px}
+main{max-width:720px;margin:0 auto;padding:14px calc(14px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+</style>
+<header class="top">
+  <img src="icon-192.png" alt="">
+  <h1>KontoRadar</h1>
+  <button class="icon-btn" data-act="openImport" aria-label="Verträge finden">+ Finden</button>
+</header>
+
+<style>
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px #0000000f}
+.card.soft{background:var(--pri-soft)}
+.card.warn{background:var(--warn-soft)}
+.card.crit{background:var(--crit-soft)}
+.card h2{font-size:20px;font-weight:800;margin-bottom:6px}
+.card h3{font-size:17px;font-weight:700}
+.sec{font-size:15px;font-weight:700;color:var(--mute);margin:18px 2px 8px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.mute{color:var(--mute)}.small{font-size:13.5px}
+.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}
+.grow{flex:1}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;background:var(--pri);color:var(--on-pri);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.out{background:transparent;color:var(--pri);box-shadow:inset 0 0 0 1.5px var(--pri)}
+.btn.ghost{background:transparent;color:var(--pri);padding:0 8px}
+.btn.danger{background:transparent;color:var(--crit);box-shadow:inset 0 0 0 1.5px var(--crit)}
+.btn.full{width:100%}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.stack>*+*{margin-top:8px}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700;background:var(--pri-soft);color:var(--pri)}
+.lv-crit{color:var(--crit)}.lv-warn{color:var(--warn)}.lv-ok{color:var(--pri)}.lv-muted{color:var(--mute)}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;border-radius:6px}
+.bg-crit{background:var(--crit)}.bg-warn{background:var(--warn)}.bg-ok{background:var(--pri)}
+.list-item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.list-item:first-child{border-top:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:0 14px;font-weight:600;flex:none}
+.chip[aria-pressed=true]{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{border:0;background:transparent;min-height:38px;border-radius:10px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+input[type=text],input[type=email],input[type=search],input[type=number],input:not([type]),select,textarea{width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
+textarea{min-height:220px;line-height:1.45}
+label.f{display:block;font-size:13.5px;font-weight:600;color:var(--mute);margin-top:12px}
+label.f>input,label.f>select,label.f>textarea{margin-top:5px;color:var(--ink);font-weight:400}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--pri);flex:none}
+.err{color:var(--crit);font-size:13px;margin-top:4px}
+.fab{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:4;border:0;border-radius:18px;height:56px;padding:0 20px;background:var(--pri);color:var(--on-pri);font-weight:800;font-size:16px;box-shadow:0 6px 18px #0004}
+dl.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;margin:10px 0}
+dl.kv dt{color:var(--mute);font-size:13.5px}dl.kv dd{margin:0;overflow-wrap:anywhere}
+</style>
+<main id="view" aria-live="polite"></main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+nav.tabs button{border:0;background:none;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);position:relative}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current=page]{color:var(--pri)}
+nav.tabs .dot{position:absolute;top:8px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--crit)}
+</style>
+<nav class="tabs" aria-label="Bereiche">
+  <button data-tab="radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12V3"/></svg>Radar</button>
+  <button data-tab="contracts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Verträge</button>
+  <button data-tab="cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Kündigen</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h0a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Einstellungen</button>
+</nav>
+
+<style>
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:720px;max-height:92dvh;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink)}
+dialog.sheet::backdrop{background:#0008}
+.sheet-head{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet-head h2{flex:1;font-size:18px;font-weight:800}
+.sheet-body{padding:6px 16px calc(24px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:#1c2726;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:none;gap:12px;align-items:center;max-width:calc(100% - 28px);box-shadow:0 8px 24px #0005;font-size:15px}
+#toast button{border:0;background:#7fd6ca;color:#00332d;border-radius:10px;min-height:38px;padding:0 12px;font-weight:800}
+</style>
+<dialog class="sheet" id="sheet"><div id="sheetContent"></div></dialog>
+<div id="toast" role="status"><span id="toastText"></span><button id="toastBtn" hidden>Rückgängig</button></div>
+
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
