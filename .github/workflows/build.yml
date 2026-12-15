@@ -2,6 +2,7 @@ name: App bauen
 
 on:
   push:
+    paths-ignore: ['web/**', '.github/workflows/web.yml', 'README.md']
   workflow_dispatch:
 
 permissions:
