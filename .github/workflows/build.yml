@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,8 +29,22 @@ jobs:
       - name: App bauen (APK)
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/debug/app-debug.apk KontoRadar.apk
+
       - name: APK zum Herunterladen bereitstellen
         uses: actions/upload-artifact@v4
         with:
           name: KontoRadar-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: KontoRadar.apk
+
+      - name: Als Release veröffentlichen (direkter Download aufs Handy)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          gh release create "v$VERSION-build$GITHUB_RUN_NUMBER" KontoRadar.apk \
+            --title "KontoRadar $VERSION (Build $GITHUB_RUN_NUMBER)" \
+            --notes "Automatisch gebaut aus $(git rev-parse --short HEAD). Auf dem Handy KontoRadar.apk antippen und installieren." \
+            --latest
